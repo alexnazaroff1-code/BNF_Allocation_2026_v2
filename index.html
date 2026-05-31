@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JDC BNF Grant Allocation Tool</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  :root{
+    --ink:#0d1520;--ink-soft:#3a4a5c;--ink-muted:#7888a0;--rule:#dde3ec;
+    --bg:#f4f6f9;--white:#fff;--teal:#0e7a72;--teal-mid:#18a096;
+    --teal-light:#e6f5f4;--amber:#b87320;--amber-light:#fdf3e3;
+    --slate:#2a3e56;--c1:#1a6fa8;--c1b:#e8f2fa;--c2:#8a5c00;
+    --c2b:#fdf5e6;--c3:#3a7a48;--c3b:#eaf5ee;
+    --shadow:0 2px 8px rgba(0,0,0,.07);--r:8px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;line-height:1.5;}
+  .hdr{background:var(--slate);color:#fff;padding:22px 36px;}
+  .hdr-i{max-width:1320px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-end;}
+  .tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-mid);margin-bottom:5px;}
+  .hdr h1{font-family:'IBM Plex Serif',serif;font-size:24px;font-weight:600;}
+  .hm{display:flex;gap:18px;margin-top:9px;}
+  .hm span{font-size:12px;color:rgba(255,255,255,.5);}
+  .hm strong{color:rgba(255,255,255,.85);}
+  .vtag{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--teal-mid);}
+  .main{max-width:1320px;margin:0 auto;padding:24px 36px;}
+
+  /* LOGIC CARD */
+  .lc{background:var(--white);border:1px solid var(--rule);border-radius:var(--r);padding:20px 24px;margin-bottom:18px;box-shadow:var(--shadow);}
+  .lc-title{font-family:'IBM Plex Serif',serif;font-size:15px;font-weight:600;color:var(--teal);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:baseline;}
+  .lc-title small{font-family:'IBM Plex Sans',sans-serif;font-size:11px;font-weight:400;color:var(--ink-muted);}
+  .steps{display:grid;grid-template-columns:1fr 22px 1fr 22px 1fr;margin-bottom:14px;}
+  .step{background:var(--bg);border-radius:6px;padding:14px 16px;border:1px solid var(--rule);}
+  .sn{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:4px;}
+  .st{font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:5px;}
+  .sb{font-size:12px;color:var(--ink-soft);line-height:1.5;}
+  .sf{margin-top:8px;background:var(--slate);color:#8fd8d4;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding:8px 10px;border-radius:4px;line-height:1.75;}
+  .arr{display:flex;align-items:center;justify-content:center;color:var(--ink-muted);font-size:16px;}
+  .comps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;}
+  .comp{border-radius:6px;padding:12px 14px;border:1px solid;}
+  .comp.c1{background:var(--c1b);border-color:#b8d6ef;}
+  .comp.c2{background:var(--c2b);border-color:#f0d8a0;}
+  .comp.c3{background:var(--c3b);border-color:#aad6b8;}
+  .ch{display:flex;justify-content:space-between;margin-bottom:5px;}
+  .cl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:500;}
+  .comp.c1 .cl{color:var(--c1)}.comp.c2 .cl{color:var(--c2)}.comp.c3 .cl{color:var(--c3);}
+  .cw{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;padding:1px 6px;border-radius:3px;}
+  .comp.c1 .cw{background:#d0e8f7;color:var(--c1);}
+  .comp.c2 .cw{background:#f7e8c0;color:var(--c2);}
+  .comp.c3 .cw{background:#c0e8cc;color:var(--c3);}
+  .ct{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;}
+  .cd{font-size:11.5px;color:var(--ink-soft);line-height:1.5;}
+  .cr{margin-top:5px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-muted);}
+  .note-box{background:#f8f4ef;border:1px solid #e8ddd0;border-left:3px solid var(--amber);border-radius:6px;padding:11px 14px;font-size:12px;color:var(--ink-soft);line-height:1.55;}
+  .note-box strong{color:var(--amber);}
+  .src{margin-top:8px;font-size:11px;color:var(--ink-muted);font-style:italic;}
+
+  /* INPUT */
+  .irow{display:flex;gap:14px;margin-bottom:18px;align-items:flex-end;}
+  .ic{background:var(--white);border:1px solid var(--rule);border-radius:var(--r);padding:13px 15px;box-shadow:var(--shadow);}
+  .ic label{display:block;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:7px;}
+  .iw{position:relative;}
+  .iw .p{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-weight:600;color:var(--ink-soft);}
+  .iw input{width:100%;padding:9px 10px 9px 24px;border:2px solid var(--rule);border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;color:var(--ink);outline:none;transition:border-color .2s;}
+  .iw input:focus{border-color:var(--teal);}
+  .btn{background:var(--teal);color:#fff;border:none;padding:12px 28px;border-radius:var(--r);font-family:'IBM Plex Sans',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .2s,transform .15s;white-space:nowrap;box-shadow:var(--shadow);}
+  .btn:hover{background:var(--teal-mid);transform:translateY(-1px);}
+
+  /* SUMMARY */
+  .scards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+  .sc{background:var(--white);border:1px solid var(--rule);border-radius:var(--r);padding:13px 15px;box-shadow:var(--shadow);}
+  .sc.hl{border-left:3px solid var(--teal);}
+  .scl{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:4px;}
+  .scv{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:500;color:var(--ink);line-height:1;}
+  .sc.hl .scv{color:var(--teal);}
+  .scs{font-size:11px;color:var(--ink-muted);margin-top:3px;}
+
+  /* TABS */
+  .tabs{display:flex;gap:2px;border-bottom:2px solid var(--rule);margin-bottom:16px;}
+  .tb{padding:9px 17px;border:none;background:none;font-family:'IBM Plex Sans',sans-serif;font-size:13px;font-weight:500;color:var(--ink-muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .15s;}
+  .tb.active{color:var(--teal);border-bottom-color:var(--teal);font-weight:600;}
+  .tp{display:none;}.tp.active{display:block;}
+  .shd{font-family:'IBM Plex Serif',serif;font-size:16px;font-weight:600;margin-bottom:3px;}
+  .ssub{font-size:12px;color:var(--ink-muted);margin-bottom:13px;}
+
+  /* TABLES */
+  .tw{background:var(--white);border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead{background:#eef2f7;}
+  th{padding:10px 12px;text-align:left;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap;}
+  th.r,td.r{text-align:right;}
+  td{padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;}
+  td.mo{font-family:'IBM Plex Mono',monospace;}
+  td.mu{color:var(--ink-muted);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:var(--bg);}
+  tfoot tr td{font-weight:700;background:#eef2f7;border-top:2px solid var(--rule);border-bottom:none;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;background:var(--teal-light);color:var(--teal);}
+  .chip{display:inline-block;padding:2px 7px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:11px;background:var(--amber-light);color:var(--amber);}
+  .war-tag{display:inline-block;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:600;background:#fdf0f0;color:#9e3a3a;margin-left:4px;vertical-align:middle;}
+  .sbar{display:flex;height:7px;border-radius:3px;overflow:hidden;width:110px;}
+  .ss1{background:var(--c1);height:100%;}
+  .ss2{background:var(--amber);height:100%;}
+  .ss3{background:var(--c3);height:100%;}
+  .br{display:flex;align-items:center;gap:6px;}
+  .bg-bar{height:6px;background:var(--rule);border-radius:3px;overflow:hidden;flex-shrink:0;}
+  .bf{height:100%;border-radius:3px;}
+  .bv{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-muted);white-space:nowrap;}
+  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:13px;flex-wrap:wrap;}
+  .toolbar input,.toolbar select{padding:8px 10px;border:2px solid var(--rule);border-radius:6px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none;background:var(--white);transition:border-color .2s;}
+  .toolbar input:focus,.toolbar select:focus{border-color:var(--teal);}
+  .toolbar input{flex:1;min-width:200px;}
+  .ebtn{padding:8px 13px;border:1px solid var(--rule);border-radius:6px;background:var(--white);font-size:12px;font-weight:600;cursor:pointer;color:var(--ink-soft);transition:all .2s;white-space:nowrap;}
+  .ebtn:hover{background:var(--teal-light);color:var(--teal);border-color:var(--teal);}
+  .hidden{display:none!important;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-i">
+    <div>
+      <div class="tag">JDC FSU · Grant 46556 · BNF Component</div>
+      <h1>Basic Needs Fund — Allocation Framework</h1>
+      <div class="hm">
+        <span>Eligible clients: <strong>15,659</strong></span>
+        <span>Grant regions: <strong>12</strong></span>
+        <span>Organizations: <strong>68</strong></span>
+        <span>JNV clients only</span>
+      </div>
+    </div>
+    <div class="vtag">50% GDP · 30% Inflation · 20% Fiscal</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- LOGIC -->
+  <div class="lc">
+    <div class="lc-title">
+      Allocation Logic
+      <small>FocusEconomics Consensus Forecast CIS Plus Countries, May 2026</small>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="sn">Step 1 · Score</div>
+        <div class="st">Three-component composite per country</div>
+        <div class="sb">Each country receives a vulnerability score from three dimensions: how poor clients are structurally, how fast their purchasing power erodes today, and how much government safety net they can rely on.</div>
+        <div class="sf">Score = 0.50×GDP + 0.30×Inflation<br>      + 0.20×FiscalCapacity</div>
+      </div>
+      <div class="arr">→</div>
+      <div class="step">
+        <div class="sn">Step 2 · Region</div>
+        <div class="st">Proportional to weighted client count</div>
+        <div class="sb">Each region's weight = BNF-eligible clients × country score. Budget distributes proportionally. GEO blends Georgia and Armenia at org level. All four Russia regions share Russia's score.</div>
+        <div class="sf">Weight(r) = Σ Clients × Score<br>Alloc(r) = Budget × Weight(r)/ΣWeight</div>
+      </div>
+      <div class="arr">→</div>
+      <div class="step">
+        <div class="sn">Step 3 · Org</div>
+        <div class="st">Equal split within each region</div>
+        <div class="sb">Within each region the budget splits among Heseds proportionally by BNF-eligible clients. Country differences are captured at Step 2 — inside one region every eligible client is treated equally.</div>
+        <div class="sf">Org(i) = RegionAlloc ×<br>  Clients(i) / TotalClients(r)</div>
+      </div>
+    </div>
+
+    <div class="comps">
+      <div class="comp c1">
+        <div class="ch">
+          <div class="cl">Component 1 · Structural Poverty</div>
+          <div class="cw">50%</div>
+        </div>
+        <div class="ct">Inverse GDP per capita (USD, 2026)</div>
+        <div class="cd">Lower GDP per capita means clients live in greater structural deprivation — BNF supplements a larger fraction of what they need to survive. The primary driver: chronic poverty is the foundation of BNF need.</div>
+        <div class="cr">Ref: max $19,670 (Russia) · score = (19,670 − GDP/cap) / 19,670</div>
+      </div>
+      <div class="comp c2">
+        <div class="ch">
+          <div class="cl">Component 2 · Purchasing Power Erosion</div>
+          <div class="cw">30%</div>
+        </div>
+        <div class="ct">Inflation rate (2026 forecast)</div>
+        <div class="cd">BNF directly funds food, medicine and basic goods — exactly what CPI measures. Higher inflation means each BNF dollar buys less for clients right now.</div>
+        <div class="cr">Ref: max 11.07% (Kazakhstan) · score = Inflation / 11.07</div>
+      </div>
+      <div class="comp c3">
+        <div class="ch">
+          <div class="cl">Component 3 · Government Safety Net</div>
+          <div class="cw">20%</div>
+        </div>
+        <div class="ct">Fiscal balance % of GDP (2026 forecast)</div>
+        <div class="cd">Governments running larger deficits have less capacity to fund pensions, social assistance and medicine subsidies — the programs BNF clients depend on alongside JDC support. Deeper deficit = larger gap BNF must fill.</div>
+        <div class="cr">Ref: best +1.55% (Azerbaijan), worst −4.5% (Moldova) · Ukraine war deficit excluded (see note)</div>
+      </div>
+    </div>
+
+    <div class="note-box">
+      <strong>Ukraine fiscal treatment:</strong>
+      Ukraine's actual fiscal balance of −17.74% is dominated by emergency wartime military spending, not by structural cuts to pensions or social assistance programs. For BNF purposes — which measures whether a government can sustain its social safety net — we treat Ukraine's fiscal position as neutral (0%), focusing the component on chronic social program capacity rather than emergency defence expenditure. This follows the principle, as noted in peer review, that extraordinary situations require qualitative judgment alongside the index.
+    </div>
+    <div class="src">Source: FocusEconomics Consensus Forecast — CIS Plus Countries, May 2026.</div>
+  </div>
+
+  <!-- INPUT -->
+  <div class="irow">
+    <div class="ic" style="max-width:270px">
+      <label>Total BNF Budget</label>
+      <div class="iw"><span class="p">$</span>
+        <input type="number" id="budget" value="3200000" step="50000" min="0">
+      </div>
+    </div>
+    <div class="ic" style="flex:1;font-size:12px;color:var(--ink-soft);display:flex;align-items:center;">
+      <div><strong style="color:var(--ink)">Formula:</strong> Weight = eligible clients × (50% inverse GDP/cap + 30% inflation + 20% fiscal balance). Budget distributes proportionally. Ukraine fiscal capped at 0% to exclude war-related emergency deficit.</div>
+    </div>
+    <button class="btn" onclick="run()">Calculate →</button>
+  </div>
+
+  <!-- SUMMARY CARDS -->
+  <div class="scards hidden" id="scRow">
+    <div class="sc hl"><div class="scl">Total BNF Budget</div><div class="scv" id="sc1">—</div></div>
+    <div class="sc"><div class="scl">Total Eligible Clients</div><div class="scv">15,659</div></div>
+    <div class="sc"><div class="scl">Unweighted Avg / Client</div><div class="scv" id="sc3">—</div><div class="scs">equal share regardless of country</div></div>
+    <div class="sc"><div class="scl">Weighted Range / Client</div><div class="scv" id="sc4">—</div></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="hidden" id="resBlock">
+    <div class="tabs">
+      <button class="tb active" onclick="showTab(event,'t1')">Budget by Region</button>
+      <button class="tb" onclick="showTab(event,'t2')">Budget by Organization</button>
+      <button class="tb" onclick="showTab(event,'t3')">Composite Index Detail</button>
+    </div>
+
+    <!-- TAB 1: REGION -->
+    <div class="tp active" id="t1">
+      <div class="shd">BNF Budget Allocation by Grant Region</div>
+      <div class="ssub">Steps 1 & 2 — budget distributes proportionally to confirmed BNF-eligible clients × three-component vulnerability score</div>
+      <div class="tw"><table>
+        <thead><tr>
+          <th>#</th><th>Grant</th><th>Countries / Areas</th>
+          <th class="r">BNF Clients</th><th class="r">Score</th>
+          <th>Score Breakdown</th><th class="r">Weight</th>
+          <th>Share</th><th class="r">BNF Allocation</th><th class="r">Per Client</th>
+        </tr></thead>
+        <tbody id="t1body"></tbody>
+        <tfoot><tr id="t1foot"></tr></tfoot>
+      </table></div>
+    </div>
+
+    <!-- TAB 2: ORGS -->
+    <div class="tp" id="t2">
+      <div class="shd">BNF Budget Allocation by Organization</div>
+      <div class="ssub">Step 3 — each Hesed's allocation proportional to BNF-eligible clients within its grant region</div>
+      <div class="toolbar">
+        <input type="text" id="osrch" placeholder="Search organization..." oninput="filterOrgs()">
+        <select id="oreg" onchange="filterOrgs()">
+          <option value="">All regions</option>
+          <option>AZE</option><option>BEL</option><option>EKA</option><option>GEO</option>
+          <option>KAZ</option><option>KIE</option><option>KYR</option><option>MOL</option>
+          <option>MOS</option><option>ROS</option><option>STP</option><option>UZB</option>
+        </select>
+        <button class="ebtn" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+      <div class="tw"><table>
+        <thead><tr><th>Region</th><th>Organization</th><th>Country</th><th class="r">Clients</th><th class="r">% of Region</th><th class="r">Allocation</th><th class="r">Per Client</th></tr></thead>
+        <tbody id="t2body"></tbody>
+      </table></div>
+    </div>
+
+    <!-- TAB 3: INDEX -->
+    <div class="tp" id="t3">
+      <div class="shd">Composite Index — Full Detail</div>
+      <div class="ssub">All three components per country, sorted by composite score · FocusEconomics May 2026</div>
+      <div class="tw"><table>
+        <thead><tr>
+          <th>Country</th>
+          <th class="r" style="color:var(--c1)">GDP/cap<br>2026 USD</th>
+          <th style="color:var(--c1)">C1: Structural Poverty (50%)</th>
+          <th class="r" style="color:var(--c2)">Inflation<br>2026 %</th>
+          <th style="color:var(--c2)">C2: Purchasing Power (30%)</th>
+          <th class="r" style="color:var(--c3)">Fiscal<br>2026 %</th>
+          <th style="color:var(--c3)">C3: Govt Safety Net (20%)</th>
+          <th class="r">Composite</th>
+          <th>Grant regions</th>
+        </tr></thead>
+        <tbody id="t3body"></tbody>
+      </table></div>
+      <div style="margin-top:14px;padding:14px;background:var(--teal-light);border-radius:8px;font-size:12px;color:var(--ink-soft);line-height:1.65;">
+        <strong style="color:var(--teal)">Why Moldova and Ukraine receive the same per-client amount:</strong>
+        Moldova is more structurally stressed fiscally (−4.5%, the worst in the group) but less poor ($9,192 GDP/cap). Ukraine is significantly poorer ($5,638 GDP/cap, third lowest) with higher inflation, but its fiscal deficit is treated as neutral for this calculation (war spending, not social program cuts). The two vulnerability profiles balance out to approximately equal per-client need — both genuinely representing the most acute BNF need in the network alongside Kyrgyzstan and Uzbekistan.
+        <br><br>
+        <strong style="color:var(--teal)">Why Moldova ranks above Belarus and Kazakhstan:</strong>
+        Belarus has higher GDP per capita ($10,463) and a near-balanced fiscal position (−1.3%), giving it lower structural and institutional vulnerability. Kazakhstan is the wealthiest country in the group and has strong fiscal capacity despite high inflation. Moldova's combination of moderate poverty, genuine government fiscal stress, and lack of natural resource revenues places it above both.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const MAX_GDP=19670, MAX_INF=11.07;
+const FISCAL_BEST=1.55, FISCAL_WORST=-4.50, FISCAL_RANGE=6.05;
+const UKR_FISCAL_CAP=0.0; // treat Ukraine war deficit as neutral
+
+const CDATA={
+  Armenia:   {gdp:10494,inf:3.98, fsc:-4.17},
+  Azerbaijan:{gdp:7959, inf:5.30, fsc: 1.55},
+  Belarus:   {gdp:10463,inf:6.27, fsc:-1.34},
+  Georgia:   {gdp:11117,inf:4.04, fsc:-2.46},
+  Kazakhstan:{gdp:16900,inf:11.07,fsc:-2.28},
+  Kirgizstan:{gdp:3494, inf:8.20, fsc:-1.56},
+  Moldova:   {gdp:9192, inf:5.84, fsc:-4.50},
+  Russia:    {gdp:19670,inf:5.88, fsc:-2.23},
+  Ukraine:   {gdp:5638, inf:8.04, fsc:-17.74},
+  Uzbekistan:{gdp:4451, inf:7.43, fsc:-2.28}
+};
+
+const GMAP={
+  Armenia:'GEO',Azerbaijan:'AZE',Belarus:'BEL',Georgia:'GEO',
+  Kazakhstan:'KAZ',Kirgizstan:'KYR',Moldova:'MOL',
+  Russia:'MOS, ROS, EKA, STP',Ukraine:'KIE',Uzbekistan:'UZB'
+};
+
+const RLABELS={
+  AZE:'Azerbaijan',BEL:'Belarus',EKA:'Ekaterinburg + Urals + Siberia (Russia)',
+  GEO:'Georgia + Armenia',KAZ:'Kazakhstan',KIE:'Ukraine (all regions)',
+  KYR:'Kyrgyzstan',MOL:'Moldova',MOS:'Moscow + Central Russia + Crimea',
+  ROS:'Rostov + N.Caucasus + Donetsk/Lugansk',STP:'St. Petersburg + NW Russia',UZB:'Uzbekistan'
+};
+
+function calcScore(country){
+  const d=CDATA[country];
+  const c1=(MAX_GDP-d.gdp)/MAX_GDP;
+  const c2=d.inf/MAX_INF;
+  const effectiveFsc = (country==='Ukraine') ? Math.max(d.fsc, UKR_FISCAL_CAP) : d.fsc;
+  const c3=Math.max(0,Math.min(1,(FISCAL_BEST-effectiveFsc)/FISCAL_RANGE));
+  return {c1,c2,c3,composite:0.50*c1+0.30*c2+0.20*c3,actualFsc:d.fsc,effectiveFsc};
+}
+
+const SCORES={};
+Object.keys(CDATA).forEach(c=>SCORES[c]=calcScore(c));
+
+const ORGS=[
+  ["AZE",2314,"Hesed Gershon - Baku",7,"Azerbaijan"],
+  ["BEL",602,"Hesed Rachamim - Minsk",776,"Belarus"],
+  ["BEL",1492,"Hesed Batya - Gomel",272,"Belarus"],
+  ["BEL",1705,"Hasdei David - Vitebsk",217,"Belarus"],
+  ["BEL",2036,"Hesed Shmuel - Bobruisk",137,"Belarus"],
+  ["EKA",1231,"Hesed Esther - Samara",321,"Russia"],
+  ["EKA",2400,"Yekaterinburg Jewish Community Center 'Menora'",254,"Russia"],
+  ["EKA",2517,"Jewish Cultural Welfare Foundation 'Atikva' - Novosibirsk",253,"Russia"],
+  ["EKA",2221,"Hesed Nechama - Chelyabinsk",247,"Russia"],
+  ["EKA",1475,"Hesed Moshe - Kazan",124,"Russia"],
+  ["EKA",1275,"Hasdei Yerushalaim - Saratov",89,"Russia"],
+  ["EKA",2426,"Jewish Charitable Fund 'Hesed Ariel' - Izhevsk",60,"Russia"],
+  ["EKA",3092,"Jewish Cultural Charitable Foundation 'Gesher' - Khabarovsk",5,"Russia"],
+  ["EKA",3070,"Republic Charitable Fund 'Hesed Moshe' - Kazan",1,"Russia"],
+  ["GEO",604,"Charitable Center Of Jewish Of Georgia 'Hesed Eliahu' - Tbilisi",18,"Georgia"],
+  ["GEO",2538,"Charitable Fund Of Jewish Of Kutaisi 'Hesed Abuli'",6,"Georgia"],
+  ["GEO",1247,"Orot Hesed - Yerevan (Armenia)",4,"Armenia"],
+  ["KAZ",2228,"Hesed Polina - Almaty",109,"Kazakhstan"],
+  ["KAZ",2509,"Hesed 'Miriam' - Karaganda",2,"Kazakhstan"],
+  ["KAZ",2619,"Hesed Sara - Aktubinsk",2,"Kazakhstan"],
+  ["KIE",3084,"International Charity Fund 'Jewish Hesed Bnei Azriel' - Kyiv",1245,"Ukraine"],
+  ["KIE",1415,"Hesed Shaarey Tsion - Odessa",553,"Ukraine"],
+  ["KIE",1440,"Hesed Menachem - Dnepropetrovsk",536,"Ukraine"],
+  ["KIE",502,"Kharkiv Regional Charity Jewish Fund 'Hesed-Shaare Tikva'",497,"Ukraine"],
+  ["KIE",1500,"Hesed Michael - Zaporozhie",196,"Ukraine"],
+  ["KIE",2207,"Hesed Ariye - Lvov",180,"Ukraine"],
+  ["KIE",2088,"Hesed Emuna - Vinnitsa",107,"Ukraine"],
+  ["KIE",712,"Hesed Reim - Nikolaev",97,"Ukraine"],
+  ["KIE",1233,"Hesed Hana - Krivoi Rog",82,"Ukraine"],
+  ["KIE",1362,"Hasdei Ester - Chernigov",74,"Ukraine"],
+  ["KIE",2541,"Hesed Besht - Khmelnitsky",74,"Ukraine"],
+  ["KIE",2224,"Poltava Welfare and Community Center 'Hesed-Nefesh'",71,"Ukraine"],
+  ["KIE",1113,"Kherson Regional Jewish Welfare Center 'Hesed Shmuel'",69,"Ukraine"],
+  ["KIE",1054,"Hesed Dorot - Cherkassy",66,"Ukraine"],
+  ["KIE",2225,"Sumy Welfare and Community Center 'Hesed-Haim'",45,"Ukraine"],
+  ["KIE",2211,"Hesed Moria - Kramatorsk",12,"Ukraine"],
+  ["KIE",1304,"Hesed Shlomo - Zhitomir",3,"Ukraine"],
+  ["KIE",769,"Jewish Cultural Society",1,"Ukraine"],
+  ["KIE",3109,"Public Organization 'Solomonika'",1,"Ukraine"],
+  ["KYR",2229,"Hesed Tikva - Bishkek",15,"Kirgizstan"],
+  ["MOL",1226,"Kishinev Welfare Center Hesed Yehuda",94,"Moldova"],
+  ["MOL",1292,"Tiraspol Jewish Community Welfare Cultural Center 'Hesed'",32,"Moldova"],
+  ["MOS",2446,"Shaarey Tzedek - Moscow",1944,"Russia"],
+  ["MOS",581,"Chamah - Moscow",1668,"Russia"],
+  ["MOS",2219,"Yad Ezra Fund - Moscow",1268,"Russia"],
+  ["MOS",1387,"Hesed Sara - N. Novgorod",243,"Russia"],
+  ["MOS",2312,"Hesed Shimon - Simferopol",220,"Russia"],
+  ["MOS",1322,"Hesed Tikvah - Bryansk",181,"Russia"],
+  ["MOS",3117,"Hesed Nehama - Voronezh",131,"Russia"],
+  ["MOS",2227,"Hesed Shahar - Sevastopol",110,"Russia"],
+  ["MOS",3027,"RENKASO - Smolensk",97,"Russia"],
+  ["MOS",2809,"Community & Charity Center 'Nesher' - Orel",92,"Russia"],
+  ["MOS",1249,"Hesed Rachel - Yaroslavl",83,"Russia"],
+  ["MOS",1501,"Hasdei Neshama - Tula",82,"Russia"],
+  ["MOS",2431,"Hesed Kaliningrad",74,"Russia"],
+  ["MOS",1573,"Charitable Fund 'Nadezda'",43,"Russia"],
+  ["MOS",2250,"Regional Welfare Fund 'Tatyana Etel' at MIG",21,"Russia"],
+  ["MOS",2552,"Regional Charity Fund 'Eshel'",6,"Russia"],
+  ["MOS",2301,"Hesed Nehama - Voronezh (2)",2,"Russia"],
+  ["MOS",3090,"Charitable Fund 'Warm House'",2,"Russia"],
+  ["MOS",2442,"Jewish Community Hineiny - Moscow Region",1,"Russia"],
+  ["MOS",3110,"Charitable Fund 'Gineini'",1,"Russia"],
+  ["ROS",2968,"Family Center 'Atsmaut' - Rostov-on-Don",219,"Russia"],
+  ["ROS",2740,"Hesed Haim - Volgograd",115,"Russia"],
+  ["ROS",2587,"Hesed Tikva - Krasnodar",91,"Russia"],
+  ["ROS",3093,"Jewish Charitable Fund Hesed 'Osher' - Pyatigorsk",72,"Russia"],
+  ["ROS",4210,"Hesed Ner Ru - Lugansk (Russia-controlled)",40,"Russia"],
+  ["ROS",2719,"Hesed Tagan-Shofar - Taganrog",29,"Russia"],
+  ["ROS",4392,"Hesed Tsdaka R - Donetsk (Russia-controlled)",15,"Russia"],
+  ["ROS",1392,"Hesed Tsdaka - Donetsk",6,"Russia"],
+  ["ROS",1176,"Hesed 'Mikol Haneshama' - Mariupol",1,"Russia"],
+  ["ROS",2210,"Hesed Ner - Lugansk",1,"Russia"],
+  ["STP",1309,"St. Petersburg Charity Fund 'Hesed Avraam'",1144,"Russia"],
+  ["STP",689,"St. Petersburg Jewish Welfare Organization of Disabled - EVA",550,"Russia"],
+  ["STP",2965,"St. Petersburg Society Fund 'EVA - center'",100,"Russia"],
+  ["STP",2133,"Hesed Zohar - Murmansk",1,"Russia"],
+  ["UZB",1417,"AJJDC - Tashkent Office",50,"Uzbekistan"],
+  ["UZB",2315,"Hesed - Tashkent",1,"Uzbekistan"],
+  ["UZB",2915,"Hesed Hanan",1,"Uzbekistan"]
+];
+
+let currentOrgs=[];
+const fmt=n=>new Intl.NumberFormat('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}).format(Math.round(n));
+
+function run(){
+  const budget=parseFloat(document.getElementById('budget').value)||0;
+  const rC={},rW={},rS1={},rS2={},rS3={};
+  ORGS.forEach(([gr,,,clients,country])=>{
+    const s=SCORES[country]; if(!s)return;
+    rC[gr]=(rC[gr]||0)+clients;
+    rW[gr]=(rW[gr]||0)+clients*s.composite;
+    rS1[gr]=(rS1[gr]||0)+clients*s.c1*0.50;
+    rS2[gr]=(rS2[gr]||0)+clients*s.c2*0.30;
+    rS3[gr]=(rS3[gr]||0)+clients*s.c3*0.20;
+  });
+  const totalW=Object.values(rW).reduce((a,v)=>a+v,0);
+  const rA={};
+  Object.keys(rW).forEach(r=>{rA[r]=rW[r]/totalW*budget;});
+  const orgsOut=ORGS.map(([gr,offid,name,clients,country])=>{
+    const s=SCORES[country]||{};
+    const a=clients/rC[gr]*rA[gr];
+    return{gr,offid,name,clients,country,score:s.composite||0,
+      c1:s.c1||0,c2:s.c2||0,c3:s.c3||0,
+      alloc:a,pct:clients/rC[gr]*100,perClient:a/clients};
+  });
+  currentOrgs=orgsOut;
+  const pcs=orgsOut.map(o=>o.perClient);
+  document.getElementById('sc1').textContent='$'+fmt(budget);
+  document.getElementById('sc3').textContent='$'+fmt(budget/15659);
+  document.getElementById('sc4').textContent='$'+fmt(Math.min(...pcs))+' – $'+fmt(Math.max(...pcs));
+  document.getElementById('scRow').classList.remove('hidden');
+  document.getElementById('resBlock').classList.remove('hidden');
+  // Region table
+  const sorted=Object.keys(rA).sort((a,b)=>rA[b]-rA[a]);
+  const maxA=rA[sorted[0]];
+  let n=0,html='';
+  sorted.forEach(r=>{
+    n++;
+    const a=rA[r],c=rC[r],w=rW[r],sc=w/c,pct=a/budget*100;
+    const bw=Math.round(a/maxA*100);
+    const tot=rS1[r]+rS2[r]+rS3[r];
+    const s1w=tot>0?Math.round(rS1[r]/tot*110):0;
+    const s2w=tot>0?Math.round(rS2[r]/tot*110):0;
+    const s3w=tot>0?Math.round(rS3[r]/tot*110):0;
+    html+=`<tr>
+      <td class="mu mo" style="font-size:11px">${n}</td>
+      <td><span class="badge">${r}</span></td>
+      <td class="mu" style="font-size:12px">${RLABELS[r]||r}${r==='KIE'?'<span class="war-tag">war note</span>':''}</td>
+      <td class="r mo">${fmt(c)}</td>
+      <td class="r"><strong style="font-family:'IBM Plex Mono',monospace">${sc.toFixed(3)}</strong></td>
+      <td><div class="sbar"><div class="ss1" style="width:${s1w}px"></div><div class="ss2" style="width:${s2w}px"></div><div class="ss3" style="width:${s3w}px"></div></div></td>
+      <td class="r mo mu" style="font-size:11px">${w.toFixed(1)}</td>
+      <td><div class="br"><div class="bg-bar" style="width:90px"><div class="bf" style="width:${bw}%;background:var(--teal)"></div></div><span class="bv">${pct.toFixed(1)}%</span></div></td>
+      <td class="r"><strong>$${fmt(a)}</strong></td>
+      <td class="r"><span class="chip">$${fmt(a/c)}</span></td>
+    </tr>`;
+  });
+  document.getElementById('t1body').innerHTML=html;
+  document.getElementById('t1foot').innerHTML=`
+    <td></td><td><strong>TOTAL</strong></td><td></td>
+    <td class="r mo"><strong>${fmt(15659)}</strong></td>
+    <td></td><td></td>
+    <td class="r mo mu" style="font-size:11px">${totalW.toFixed(1)}</td><td></td>
+    <td class="r"><strong>$${fmt(budget)}</strong></td>
+    <td class="r"><span class="chip">$${fmt(budget/15659)} avg</span></td>`;
+  filterOrgs();
+  buildIndex();
+}
+
+function filterOrgs(){
+  if(!currentOrgs.length)return;
+  const s=(document.getElementById('osrch').value||'').toLowerCase();
+  const r=document.getElementById('oreg').value;
+  const f=currentOrgs.filter(o=>(!r||o.gr===r)&&(!s||o.name.toLowerCase().includes(s)||o.gr.toLowerCase().includes(s)));
+  f.sort((a,b)=>a.gr.localeCompare(b.gr)||b.alloc-a.alloc);
+  document.getElementById('t2body').innerHTML=f.length
+    ?f.map(o=>`<tr>
+      <td><span class="badge">${o.gr}</span></td>
+      <td>${o.name}</td>
+      <td class="mu" style="font-size:12px">${o.country}</td>
+      <td class="r mo">${fmt(o.clients)}</td>
+      <td class="r mo mu">${o.pct.toFixed(1)}%</td>
+      <td class="r"><strong>$${fmt(o.alloc)}</strong></td>
+      <td class="r"><span class="chip">$${fmt(o.perClient)}</span></td>
+    </tr>`).join('')
+    :'<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);padding:20px">No results</td></tr>';
+}
+
+function buildIndex(){
+  const sorted=Object.entries(SCORES).sort((a,b)=>b[1].composite-a[1].composite);
+  document.getElementById('t3body').innerHTML=sorted.map(([country,s])=>{
+    const d=CDATA[country];
+    const isUkr=country==='Ukraine';
+    const c1w=Math.round(s.c1*100),c2w=Math.round(s.c2*100),c3w=Math.round(s.c3*100);
+    const fscDisplay=isUkr?`${d.fsc.toFixed(2)}% <span style="font-size:10px;color:#9e3a3a">→ capped 0%</span>`:d.fsc.toFixed(2)+'%';
+    return`<tr>
+      <td><strong>${country}</strong>${isUkr?'<span class="war-tag">war cap</span>':''}</td>
+      <td class="r mo">$${fmt(d.gdp)}</td>
+      <td><div class="br"><div class="bg-bar" style="width:100px"><div class="bf" style="width:${c1w}%;background:var(--c1)"></div></div><span class="bv">${s.c1.toFixed(3)}</span></div></td>
+      <td class="r mo">${d.inf.toFixed(2)}%</td>
+      <td><div class="br"><div class="bg-bar" style="width:100px"><div class="bf" style="width:${c2w}%;background:var(--amber)"></div></div><span class="bv">${s.c2.toFixed(3)}</span></div></td>
+      <td class="r mo" style="font-size:12px">${fscDisplay}</td>
+      <td><div class="br"><div class="bg-bar" style="width:100px"><div class="bf" style="width:${c3w}%;background:var(--c3)"></div></div><span class="bv">${s.c3.toFixed(3)}</span></div></td>
+      <td class="r">
+        <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end">
+          <div class="sbar"><div class="ss1" style="width:${Math.round(s.c1*.5*110)}px"></div><div class="ss2" style="width:${Math.round(s.c2*.3*110)}px"></div><div class="ss3" style="width:${Math.round(s.c3*.2*110)}px"></div></div>
+          <strong style="font-family:'IBM Plex Mono',monospace;color:var(--teal)">${s.composite.toFixed(4)}</strong>
+        </div>
+      </td>
+      <td class="mu" style="font-size:11.5px">${GMAP[country]||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function showTab(e,id){
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tp').forEach(p=>p.classList.remove('active'));
+  e.target.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+
+function exportCSV(){
+  if(!currentOrgs.length)return;
+  let csv='Grant Region,Organization,OffID,Country,Composite Score,BNF Clients,% of Region,Allocation USD,Per Client USD\n';
+  [...currentOrgs].sort((a,b)=>a.gr.localeCompare(b.gr)||b.alloc-a.alloc).forEach(o=>{
+    csv+=`"${o.gr}","${o.name}",${o.offid},"${o.country}",${o.score.toFixed(4)},${o.clients},${o.pct.toFixed(1)},${o.alloc.toFixed(2)},${o.perClient.toFixed(2)}\n`;
+  });
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download=`BNF_Allocation_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+run();
+</script>
+</body>
+</html>
